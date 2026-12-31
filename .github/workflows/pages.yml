@@ -28,6 +28,7 @@ jobs:
           NEXT_PUBLIC_PAINTFLOW_BASE_PATH: /paintflow
           NEXT_PUBLIC_PAINTFLOW_BOOKINGS_ENDPOINT: ${{ vars.PAINTFLOW_BOOKINGS_ENDPOINT }}
           NEXT_PUBLIC_PAINTFLOW_BOOKINGS_SHEET: ${{ vars.PAINTFLOW_BOOKINGS_SHEET }}
+          NEXT_PUBLIC_PAINTFLOW_OWNER_DASHBOARD: ${{ vars.PAINTFLOW_OWNER_DASHBOARD }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: out

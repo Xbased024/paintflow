@@ -149,6 +149,7 @@ button[aria-pressed=true], button[aria-current=page] { font-weight: 800; }
 .footer-content a:hover:not(.wordmark) { text-decoration: underline; text-underline-offset: 4px; }
 .footer-status strong { font-size: .85rem; }
 .footer-status a { display: inline-flex; gap: 6px; align-items: center; margin-top: 6px; }
+.footer-tools { display: grid; justify-items: start; }
 .footer-base { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding-block: 13px; border-top: 1px solid #d1cec1; color: var(--muted); font-size: .76rem; }
 .back-link { margin-bottom: 23px; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1fr); align-items: center; gap: clamp(26px, 5vw, 75px); }

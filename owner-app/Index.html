@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <style>
+    :root { color-scheme: light; --navy:#10243d; --ink:#142a41; --muted:#526478; --line:#d4dce5; --paper:#fffdfa; --soft:#eff3f6; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f5f3ed; color:var(--ink); font:15px/1.5 system-ui,sans-serif; }
+    h1,h2,h3,p,dl,dd { margin:0; }
+    h1,h2,h3 { line-height:1.15; }
+    h1 { font-family:Georgia,serif; font-size:clamp(30px,5vw,48px); letter-spacing:-.045em; font-weight:500; }
+    h2 { font-family:Georgia,serif; font-size:25px; font-weight:500; }
+    h3 { font-size:16px; }
+    button,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:default; opacity:.58; }
+    :focus-visible { outline:3px solid #397bb5; outline-offset:3px; }
+    [hidden] { display:none!important; }
+    .shell { width:min(1200px,calc(100% - 32px)); margin-inline:auto; }
+    .top { background:var(--navy); color:#fff9ee; }
+    .top .shell { display:flex; min-height:64px; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { font:700 22px Georgia,serif; letter-spacing:-.03em; }
+    .account { font-size:13px; overflow-wrap:anywhere; text-align:right; }
+    main { padding-block:28px 48px; }
+    .lead { margin-top:8px; color:var(--muted); }
+    .layout { display:grid; grid-template-columns:minmax(305px, 1fr) minmax(0,1.4fr); align-items:start; gap:18px; margin-top:24px; }
+    .panel { padding:clamp(15px,2vw,24px); border:1px solid var(--line); border-radius:10px; background:var(--paper); min-width:0; }
+    .stack { display:grid; gap:14px; min-width:0; }
+    .toolbar,.actions,.pager { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .toolbar { margin:14px 0 7px; align-items:end; }
+    .toolbar label { flex:1 1 165px; }
+    label { display:grid; gap:4px; font-weight:700; }
+    input,textarea { padding:8px 10px; border:1px solid #aab7c5; border-radius:6px; background:#fff; color:var(--ink); min-height:44px; min-width:0; width:100%; font-weight:400; }
+    textarea { resize:vertical; }
+    button { min-height:44px; padding:8px 12px; border:1px solid var(--navy); border-radius:6px; background:var(--navy); color:#fff; font-weight:720; }
+    button:hover:not(:disabled) { background:#244d71; }
+    .outline { color:var(--navy); background:var(--paper); border-color:#aebaca; }
+    .outline:hover:not(:disabled) { background:var(--soft); }
+    .muted,.state { color:var(--muted); font-size:13px; }
+    .notice { margin-top:12px; color:#234d37; }
+    .error { color:#883019; }
+    .list { display:grid; gap:6px; list-style:none; padding:0; margin:12px 0; }
+    .request { display:block; width:100%; min-height:68px; text-align:left; color:inherit; background:#fff; border-color:var(--line); }
+    .request:hover:not(:disabled), .request[aria-current=true] { background:#e8eff5; }
+    .request[aria-current=true] { border-color:#5083aa; }
+    .request span { display:block; font-size:13px; font-weight:500; overflow-wrap:anywhere; }
+    .request strong { display:block; overflow-wrap:anywhere; }
+    .badge { display:inline-block; padding:2px 7px; background:var(--soft); border-radius:5px; color:#334e65; font-size:12px; font-weight:750; }
+    .sent { background:#e0eee5; color:#234d37; }
+    .pager { justify-content:space-between; }
+    .detail-head { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; }
+    .record { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+    .record dt { color:var(--muted); font-size:12px; font-weight:750; }
+    .record dd { overflow-wrap:anywhere; }
+    .wide { grid-column:1/-1; }
+    .notes { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .quote { border-top:1px solid var(--line); padding-top:15px; }
+    .quote-paper { padding:14px; border:1px solid var(--line); background:#f6f5f0; border-radius:7px; }
+    .quote-paper .notes { margin-top:8px; }
+    .total { padding-top:10px; margin-top:10px; border-top:1px solid var(--line); font-size:18px; }
+    .mobile-back { display:none; justify-self:start; }
+    @media(max-width:760px) {
+      .layout { grid-template-columns:1fr; }
+      .mobile-back { display:inline-block; }
+    }
+    @media(max-width:420px) {
+      .record { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top"><div class="shell"><span class="brand">PaintFlow</span><span class="account" id="account"></span></div></header>
+  <main class="shell">
+    <h1>Owner dashboard</h1>
+    <p class="lead">Review estimate requests and prepare quotes.</p>
+    <div class="layout">
+      <section class="panel" aria-labelledby="bookings-heading">
+        <h2 id="bookings-heading" tabindex="-1">Bookings</h2>
+        <form id="search-form" class="toolbar">
+          <label>Find a booking <input id="search" type="search" maxlength="120" placeholder="Name, reference, or service"></label>
+          <button type="submit">Search</button>
+          <button type="button" id="refresh" class="outline">Refresh</button>
+        </form>
+        <p id="list-status" class="state" role="status">Loading bookings…</p>
+        <p id="list-error" class="error" role="alert" hidden></p>
+        <ul id="list" class="list"></ul>
+        <div id="pager" class="pager" hidden>
+          <button type="button" id="previous" class="outline">Previous</button>
+          <span id="page" class="muted"></span>
+          <button type="button" id="next" class="outline">Next</button>
+        </div>
+      </section>
+      <section class="panel stack" id="detail" aria-labelledby="detail-heading">
+        <button type="button" id="back" class="outline mobile-back" hidden>Back to bookings</button>
+        <div class="detail-head">
+          <h2 id="detail-heading" tabindex="-1">Booking details</h2>
+          <span id="booking-status" class="badge" hidden></span>
+        </div>
+        <p id="detail-status" class="state" role="status">Select a booking to view the request and prepare a quote.</p>
+        <p id="detail-error" class="error" role="alert" hidden></p>
+        <dl id="booking" class="record" hidden></dl>
+        <section id="quote" class="quote stack" aria-labelledby="quote-heading" hidden>
+          <div class="detail-head"><h3 id="quote-heading" tabindex="-1">Quote</h3><span id="quote-status" class="badge"></span></div>
+          <p id="quote-notice" class="notice" role="status" hidden></p>
+          <p id="quote-error" class="error" role="alert" hidden></p>
+          <form id="quote-form" class="stack" novalidate>
+            <label>Scope of work <textarea id="scope" maxlength="4000" rows="5" required placeholder="Describe the work and materials covered by this quote."></textarea></label>
+            <label>Total price (USD) <input id="price" inputmode="decimal" type="text" required placeholder="0.00"></label>
+            <div class="actions">
+              <button type="submit">Preview quote</button>
+              <button type="button" id="save-draft" class="outline">Save draft</button>
+            </div>
+          </form>
+          <div id="preview" class="stack" hidden>
+            <div class="quote-paper">
+              <div class="detail-head"><h3>PaintFlow quote</h3><span class="badge">Demo only</span></div>
+              <dl id="preview-meta" class="record" style="margin-top:10px"></dl>
+              <p class="notes" id="preview-scope"></p>
+              <p class="total">Total <strong id="preview-price"></strong></p>
+            </div>
+            <div id="preview-actions" class="actions">
+              <button type="button" id="edit-quote" class="outline">Edit quote</button>
+              <button type="button" id="send-quote">Mark as sent (demo)</button>
+            </div>
+            <p id="send-note" class="muted">This updates the quote’s status in Google Sheets. No email or notification is sent.</p>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const listElement = byId("list");
+    const quoteForm = byId("quote-form");
+    const scopeField = byId("scope");
+    const priceField = byId("price");
+    const wholeDollars = new Intl.NumberFormat("en-US");
+    let selected = "";
+    let booking = null;
+    let quote = null;
+    let preview = null;
+    let query = "";
+    let page = 1;
+    let listRequest = 0;
+    let detailRequest = 0;
+    let writing = false;
+
+    function rpc(method, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args);
+      });
+    }
+
+    function message(id, value) {
+      const node = byId(id);
+      node.textContent = value;
+      node.hidden = !value;
+    }
+
+    function formatPrice(cents) {
+      return "$" + wholeDollars.format(Math.floor(cents / 100)) + "." + String(cents % 100).padStart(2, "0");
+    }
+
+    function detailList(id, pairs) {
+      const root = byId(id);
+      root.replaceChildren();
+      pairs.forEach(([label, value, wide]) => {
+        if (!value && value !== 0) return;
+        const group = document.createElement("div");
+        if (wide) group.className = "wide";
+        const title = document.createElement("dt");
+        const text = document.createElement("dd");
+        title.textContent = label;
+        text.textContent = value;
+        if (wide) text.className = "notes";
+        group.append(title, text);
+        root.append(group);
+      });
+    }
+
+    function visit(entry) {
+      return [entry.visitDate, entry.visitTime].filter(Boolean).join(" · ");
+    }
+
+    function updateSelection() {
+      listElement.querySelectorAll("button").forEach(button => {
+        if (button.dataset.reference === selected) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      });
+    }
+
+    async function loadList(requestedPage) {
+      const request = ++listRequest;
+      message("list-error", "");
+      message("list-status", "Loading bookings…");
+      try {
+        const result = await rpc("listBookings", query, requestedPage);
+        if (request !== listRequest) return;
+        page = result.page;
+        byId("account").textContent = result.account;
+        message("list-status", result.total ? result.total + (result.total === 1 ? " request" : " requests") : "No matching bookings.");
+        listElement.replaceChildren();
+        result.bookings.forEach(entry => {
+          const item = document.createElement("li");
+          const open = document.createElement("button");
+          open.className = "request";
+          open.type = "button";
+          open.dataset.reference = entry.reference;
+          const name = document.createElement("strong");
+          name.textContent = entry.customer || entry.reference;
+          const summary = document.createElement("span");
+          summary.textContent = [entry.reference, entry.service].filter(Boolean).join(" · ");
+          const status = document.createElement("span");
+          status.textContent = [visit(entry), entry.quoteStatus ? "Quote " + entry.quoteStatus.toLowerCase() : entry.status].filter(Boolean).join(" · ");
+          open.append(name, summary, status);
+          open.addEventListener("click", () => openBooking(entry.reference));
+          item.append(open);
+          listElement.append(item);
+        });
+        updateSelection();
+        byId("pager").hidden = result.pages < 2;
+        byId("page").textContent = page + " / " + result.pages;
+        byId("previous").disabled = page <= 1;
+        byId("next").disabled = page >= result.pages;
+      } catch (error) {
+        if (request !== listRequest) return;
+        message("list-status", "");
+        message("list-error", error.message || "Bookings could not be loaded.");
+      }
+    }
+
+    async function openBooking(reference) {
+      if (writing) return;
+      const request = ++detailRequest;
+      selected = reference;
+      booking = null;
+      quote = null;
+      preview = null;
+      updateSelection();
+      byId("detail-heading").textContent = reference;
+      byId("detail-heading").focus();
+      byId("back").hidden = false;
+      byId("booking-status").hidden = true;
+      byId("booking").hidden = true;
+      byId("quote").hidden = true;
+      message("detail-error", "");
+      message("detail-status", "Loading booking…");
+      try {
+        const result = await rpc("getBooking", reference);
+        if (request !== detailRequest) return;
+        booking = result.booking;
+        quote = result.quote;
+        byId("detail-heading").textContent = booking.customer || booking.reference;
+        byId("booking-status").textContent = booking.status || "Received";
+        byId("booking-status").hidden = false;
+        detailList("booking", [
+          ["Reference", booking.reference], ["Service", booking.service], ["Received (Pacific)", booking.received],
+          ["Requested visit (Pacific)", visit(booking)], ["Phone", booking.phone], ["Email", booking.email],
+          ["Property address", booking.address, true], ["Customer notes", booking.notes, true],
+          ["Property type", booking.propertyType], ["Approximate size", booking.size], ["Timeline", booking.timeline],
+          ["Budget", booking.budget], ["Paint Studio choices", booking.studio, true],
+          ["Photos previewed by customer", booking.photoCount], ["Owner notes", booking.ownerNotes, true],
+        ]);
+        byId("booking").hidden = false;
+        byId("quote").hidden = false;
+        message("detail-status", "");
+        scopeField.value = quote?.scope || "";
+        priceField.value = quote ? formatPrice(quote.cents) : "";
+        message("quote-error", "");
+        message("quote-notice", "");
+        renderQuote();
+      } catch (error) {
+        if (request !== detailRequest) return;
+        message("detail-status", "");
+        message("detail-error", error.message || "This booking could not be loaded.");
+      }
+    }
+
+    function renderQuote() {
+      const sent = quote?.status === "Sent (demo)";
+      const badge = byId("quote-status");
+      badge.textContent = quote?.status || "Not started";
+      badge.classList.toggle("sent", sent);
+      byId("quote-heading").textContent = sent ? "Quote marked as sent" : preview ? "Quote preview" : "Prepare a quote";
+      quoteForm.hidden = sent || Boolean(preview);
+      byId("preview").hidden = !sent && !preview;
+      byId("preview-actions").hidden = sent;
+      byId("send-note").hidden = sent;
+      if (!sent && !preview) return;
+      detailList("preview-meta", [
+        ["Prepared for", booking.customer], ["Estimate reference", booking.reference],
+        ["Property", booking.address, true], ["Service", booking.service, true],
+      ]);
+      const visible = sent ? quote : preview;
+      byId("preview-scope").textContent = visible.scope;
+      byId("preview-price").textContent = formatPrice(visible.cents);
+    }
+
+    function currentInput() {
+      const scope = scopeField.value.trim();
+      const price = priceField.value.trim();
+      scopeField.removeAttribute("aria-invalid");
+      priceField.removeAttribute("aria-invalid");
+      if (!scope || scope.length > 4000) {
+        scopeField.setAttribute("aria-invalid", "true");
+        scopeField.focus();
+        throw new Error("Enter a scope of work with up to 4,000 characters.");
+      }
+      const match = /^\$?\s*(?:(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?|\.(\d{1,2}))$/.exec(price);
+      const [, dollars = "0", fraction, centsOnly] = match || [];
+      const cents = Number(dollars.replace(/,/g, "") + (fraction ?? centsOnly ?? "").padEnd(2, "0"));
+      if (!match || !Number.isSafeInteger(cents) || cents <= 0 || Math.round(cents / 100 * 100) !== cents) {
+        priceField.setAttribute("aria-invalid", "true");
+        priceField.focus();
+        throw new Error("Enter a positive USD price with up to two decimal places.");
+      }
+      return { scope, price, cents };
+    }
+
+    async function persist(action) {
+      if (!booking || writing) return;
+      message("quote-error", "");
+      message("quote-notice", "");
+      let data;
+      try {
+        data = action === "send" ? preview : currentInput();
+      } catch (error) {
+        message("quote-error", error.message);
+        return;
+      }
+      if (!data) return;
+      writing = true;
+      const controls = byId("quote").querySelectorAll("input, textarea, button");
+      controls.forEach(control => control.disabled = true);
+      message("quote-notice", "Saving quote…");
+      try {
+        quote = await rpc("saveQuote", booking.reference, { scope: data.scope, price: data.price, action, revision: quote?.revision ?? 0 });
+        preview = null;
+        renderQuote();
+        message("quote-notice", action === "send" ? "Simulated sent status saved. No message was sent." : "Quote draft saved.");
+        if (action === "send") byId("quote-heading").focus();
+        loadList(page);
+      } catch (error) {
+        message("quote-notice", "");
+        message("quote-error", error.message || "The quote could not be saved.");
+      } finally {
+        writing = false;
+        controls.forEach(control => control.disabled = false);
+      }
+    }
+
+    byId("search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      query = byId("search").value;
+      loadList(1);
+    });
+    byId("refresh").addEventListener("click", () => loadList(page));
+    byId("previous").addEventListener("click", () => loadList(page - 1));
+    byId("next").addEventListener("click", () => loadList(page + 1));
+    byId("back").addEventListener("click", () => byId("bookings-heading").focus());
+    quoteForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      message("quote-error", "");
+      message("quote-notice", "");
+      try {
+        preview = currentInput();
+        renderQuote();
+        byId("quote-heading").focus();
+      } catch (error) {
+        message("quote-error", error.message);
+      }
+    });
+    byId("save-draft").addEventListener("click", () => persist("save"));
+    byId("edit-quote").addEventListener("click", () => {
+      preview = null;
+      message("quote-error", "");
+      renderQuote();
+      scopeField.focus();
+    });
+    byId("send-quote").addEventListener("click", () => persist("send"));
+    loadList(1);
+  </script>
+</body>
+</html>

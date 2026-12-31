@@ -25,7 +25,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div className="shell footer-content">
             <div><Wordmark/><p>{brand.tagline}</p></div>
             <nav aria-label="Footer navigation">{navigation.slice(1).map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</nav>
-            <div className="footer-status"><strong>{brand.status}</strong><p>{brand.serviceArea}</p><Link href="/demo/operations">Demo operations <Icon name="up-right" size={15}/></Link></div>
+            <div className="footer-status"><strong>{brand.status}</strong><p>{brand.serviceArea}</p>
+              <div className="footer-tools"><Link href="/demo/operations">Demo operations <Icon name="up-right" size={15}/></Link>
+                <Link href="/owner">Owner sign-in <Icon name="up-right" size={15}/></Link></div>
+            </div>
           </div>
           <div className="shell footer-base"><span>Provisional identity and illustrative imagery.</span><span>Designed by {brand.studio}</span></div>
         </footer>
